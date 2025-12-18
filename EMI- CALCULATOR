@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>EMI & CAGR Calculator with Save Feature</title>
+    <style>
+        /* Add styles from previous version */
+        .save-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f8ff;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <!-- Your EMI Calculator UI -->
+        <h2>EMI Calculator</h2>
+        <input id="loanAmount" type="number" placeholder="Loan Amount">
+        <!-- ... other inputs ... -->
+        
+        <div class="save-section">
+            <h3>💾 Save Calculations</h3>
+            <button onclick="saveCalculation()">Save Current</button>
+            <button onclick="loadCalculations()">Load Saved</button>
+            <button onclick="exportToCSV()">Export to CSV</button>
+            <button onclick="exportToPDF()">Export to PDF</button>
+            <div id="savedList"></div>
+        </div>
+    </div>
+
+    <script>
+        // ========== FILE SAVING FUNCTIONS ==========
+        
+        // 1. Save to Browser's Local Storage
+        function saveToLocalStorage() {
+            const calculation = {
+                loanAmount: document.getElementById('loanAmount').value,
+                interestRate: document.getElementById('interestRate').value,
+                tenure: document.getElementById('tenure').value,
+                emi: document.getElementById('emiResult').innerText,
+                timestamp: new Date().toLocaleString()
+            };
+            
+            // Get existing saves or create new array
+            let savedCalculations = JSON.parse(localStorage.getItem('emiCalculations')) || [];
+            savedCalculations.push(calculation);
+            
+            // Save back to localStorage
+            localStorage.setItem('emiCalculations', JSON.stringify(savedCalculations));
+            
+            alert('Calculation saved!');
+            displaySavedCalculations();
+        }
+        
+        // 2. Export to CSV File
+        function exportToCSV() {
+            let csvContent = "Loan Amount,Interest Rate,Tenure,EMI,Date\n";
+            
+            const calculations = JSON.parse(localStorage.getItem('emiCalculations')) || [];
+            calculations.forEach(calc => {
+                csvContent += `${calc.loanAmount},${calc.interestRate},${calc.tenure},"${calc.emi}",${calc.timestamp}\n`;
+            });
+            
+            // Create download link
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'emi_calculations.csv';
+            a.click();
+            
+            window.URL.revokeObjectURL(url);
+        }
+        
+        // 3. Export to JSON File
+        function exportToJSON() {
+            const data = {
+                calculations: JSON.parse(localStorage.getItem('emiCalculations')) || [],
+                exportDate: new Date().toISOString(),
+                version: "1.0"
+            };
+            
+            const jsonStr = JSON.stringify(data, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'emi_calculations.json';
+            a.click();
+        }
+        
+        // 4. Export to Text File
+        function exportToText() {
+            let textContent = "EMI CALCULATIONS REPORT\n";
+            textContent += "=======================\n\n";
+            
+            const calculations = JSON.parse(localStorage.getItem('emiCalculations')) || [];
+            calculations.forEach((calc, index) => {
+                textContent += `Calculation #${index + 1}\n`;
+                textContent += `Date: ${calc.timestamp}\n`;
+                textContent += `Loan Amount: ₹${calc.loanAmount}\n`;
+                textContent += `Interest Rate: ${calc.interestRate}%\n`;
+                textContent += `Tenure: ${calc.tenure} years\n`;
+                textContent += `Monthly EMI: ${calc.emi}\n`;
+                textContent += "-----------------------\n";
+            });
+            
+            const blob = new Blob([textContent], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'emi_report.txt';
+            a.click();
+        }
+        
+        // 5. Import from File
+        function importFromFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.calculations) {
+                        localStorage.setItem('emiCalculations', JSON.stringify(data.calculations));
+                        alert('Data imported successfully!');
+                        displaySavedCalculations();
+                    }
+                } catch (error) {
+                    alert('Error importing file. Please check the format.');
+                }
+            };
+            reader.readAsText(file);
+        }
+        
+        // 6. Display saved calculations
+        function displaySavedCalculations() {
+            const calculations = JSON.parse(localStorage.getItem('emiCalculations')) || [];
+            const container = document.getElementById('savedList');
+            
+            if (calculations.length === 0) {
+                container.innerHTML = '<p>No saved calculations yet.</p>';
+                return;
+            }
+            
+            let html = '<h4>Saved Calculations:</h4><ul>';
+            calculations.forEach((calc, index) => {
+                html += `
+                    <li>
+                        <strong>${calc.timestamp}</strong><br>
+                        Loan: ₹${calc.loanAmount} | Rate: ${calc.interestRate}% | 
+                        Tenure: ${calc.tenure} yrs<br>
+                        EMI: ${calc.emi}
+                        <button onclick="loadCalculation(${index})">Load</button>
+                        <button onclick="deleteCalculation(${index})">Delete</button>
+                    </li>
+                `;
+            });
+            html += '</ul>';
+            container.innerHTML = html;
+        }
+        
+        // 7. Print Report
+        function printReport() {
+            const printContent = document.getElementById('emiResult').innerHTML;
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                <head><title>EMI Calculation Report</title></head>
+                <body>
+                    <h1>EMI Calculation Report</h1>
+                    <div>${printContent}</div>
+                    <p>Generated on: ${new Date().toLocaleString()}</p>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+        }
+    </script>
+</body>
+</html>
